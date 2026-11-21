@@ -176,7 +176,7 @@ function poseBowler(u) {          // u: 0 start of run-up, 1 release, 1+FOLLOW e
     // Right (bowling) shoulder sits 0.2 m to the model's right, so shift the
     // body the other way to bring the arm over the line of the ball.
     people.bowler.root.position.copy(P(x + 0.2, -0.2 + side, 0));
-    people.bowler.poseBowler(u, x - RUN_FROM);
+    people.bowler.poseBowler(u, x - RUN_FROM, performance.now() / 1000);
     return;
   }
   bowler.position.copy(P(x, ARM_Y + side, 0));
@@ -194,7 +194,8 @@ poseBowler(1 + FOLLOW);
 // Batter at the striker's end: side-on stance just in front of the popping
 // crease, body beside the line of the ball, looking down the pitch.
 const BATTER = { x: L - 1.15, y: 0.5, look: 62 };
-let batterLift = 0; // 0 = bat grounded in the stance, 1 = lifted to leave the ball
+let batterLift = 0;    // 0 = bat grounded in the stance, 1 = lifted to leave the ball
+let batterTrigger = 0; // 0 = still, 1 = stepped back and across as the ball is bowled
 loadCricketers().then((p) => {
   people = p;
   scene.remove(bowler);
@@ -203,7 +204,7 @@ loadCricketers().then((p) => {
   p.batter.root.position.copy(P(BATTER.x, BATTER.y, 0));
   scene.add(p.bowler.root, p.batter.root);
   poseBowler(anim ? 0 : 1 + FOLLOW);
-  p.batter.poseBatter(0, BATTER.look);
+  p.batter.poseBatter({ look: BATTER.look });
 }).catch((e) => console.warn("Character model not loaded; using the simple figure.", e));
 
 // Ghost path and bounce marker.
@@ -336,13 +337,18 @@ function tick(now) {
     }
   }
   if (people) {
-    const want = anim && (anim.phase === "flight" || anim.phase === "after") ? 1 : 0;
+    // Batter: trigger step as the bowler gathers, lift the bat once the ball
+    // is on its way, put it back down afterwards. Both ease towards a target.
     const dt = Math.min((now - (tick.last ?? now)) / 1000, 0.1);
-    const next = batterLift + Math.sign(want - batterLift) * Math.min(Math.abs(want - batterLift), dt * 3);
-    if (next !== batterLift || !tick.posedBatter) {
-      batterLift = next; tick.posedBatter = true;
-      people.batter.poseBatter(batterLift, BATTER.look);
-    }
+    const runU = anim && anim.phase === "runup" ? (now - anim.start) / 1000 / RUNUP_S : 0;
+    const inPlay = anim && (anim.phase === "flight" || anim.phase === "after");
+    const wantTrigger = inPlay || runU > 0.8 ? 1 : 0;
+    const wantLift = inPlay && (anim.phase === "after" || now - anim.flightStart > 120) ? 1 : 0;
+    const step = (v, want, up, down) => v + Math.max(-dt * down, Math.min(dt * up, want - v));
+    batterTrigger = step(batterTrigger, wantTrigger, 3, 1.2);
+    batterLift = step(batterLift, wantLift, 2.6, 1.0);
+    people.batter.poseBatter({ lift: batterLift, trigger: batterTrigger, time: now / 1000, look: BATTER.look });
+    if (!anim) poseBowler(1 + FOLLOW); // standing, breathing
   }
   if (camName === "side") {
     const dt = Math.min((now - (tick.last ?? now)) / 1000, 0.1);
