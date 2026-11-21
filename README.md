@@ -16,7 +16,7 @@ Built for the Codex Singapore meetup on Friday 20 November 2026.
 | Agent | LangGraph: validate → simulate → build_facts → explain → critique, with a retry loop and a rules fallback |
 | Language | Gemini Flash-Lite (free tier), rules-based explainer as fallback |
 | Backend | FastAPI with a server-sent events stream |
-| 3D | Plain Three.js (0.170.0); procedural textured pitch, stumps, ball and bowler. CC0 model assets still to come |
+| 3D | Plain Three.js (0.170.0). Bowler and batter from the CC0 Quaternius base character, posed in code; pitch, stumps, ball, bat and kit made in code |
 | Hosting | Google Cloud Run, `asia-southeast1`, min 0 / max 1 instance, spend cap |
 | Evals | Physics checks, explainer faithfulness graders, critic-of-the-critic |
 
@@ -29,7 +29,8 @@ app/critic.py        Deterministic critic (outcome, numbers, limitation, invente
 app/explainers.py    Rules template and streaming Gemini explainer
 app/graph.py         LangGraph: validate → simulate → build_facts → explain → critique (+ retry, rules fallback)
 app/main.py          FastAPI: /api/predict, /api/run (SSE), /api/presets, /api/evals/latest, /healthz
-static/              Three.js page; static/replay/ holds the three saved preset runs
+static/              Three.js page; characters.js poses the bowler and batter;
+                     static/assets/ holds the CC0 character; static/replay/ the saved preset runs
 tests/               Physics suite, graph/critic tests, API contract tests
 evals/run_evals.py   Physics, explainer and critic suites; results in evals/results/
 scripts/make_replays.py  Re-record the replay files
@@ -97,5 +98,6 @@ After code changes, `graphify update .` refreshes the graph. `graphify label . -
 - [x] Eval runner; rules and critic suites published on the page
 - [x] Replay mode with the three presets
 - [ ] Milestone 2: Cloud Run deploy (needs your GCP projects, budget alert and spend cap)
-- [ ] Real CC0 assets (HDRI, grass, cricket pack, bowler) under `static/assets/`
+- [x] Real human bowler and a batter (CC0 Quaternius character, 1.5 MB)
+- [ ] Other CC0 assets (HDRI sky, grass and pitch textures, cricket pack)
 - [ ] LLM eval variants (needs a Gemini key)

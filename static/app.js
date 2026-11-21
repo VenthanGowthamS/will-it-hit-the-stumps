@@ -2,6 +2,7 @@
 // Physics axes: x along the pitch, y sideways, z up. Three.js is y-up, so a
 // physics point (x, y, z) is drawn at three (x, z, y): swap y and z only here.
 import * as THREE from "three";
+import { loadCricketers } from "./characters.js";
 
 const L = 20.12;            // stumps to stumps, m
 const R = 0.036;            // ball radius, m
@@ -139,7 +140,8 @@ ball.add(leather, seam);
 ball.visible = false;
 scene.add(ball);
 
-// Bowler: a simple jointed figure that runs in and swings the arm over.
+// Bowler: a simple jointed figure, used only until (or if) the real character
+// model fails to load. See characters.js for the Quaternius bowler and batter.
 const kit = new THREE.MeshStandardMaterial({ color: 0xf5f5f0, roughness: 0.8 });
 const skin = new THREE.MeshStandardMaterial({ color: 0x9a6b4a, roughness: 0.7 });
 const bowler = new THREE.Group();
@@ -162,16 +164,25 @@ bowler.traverse((o) => { if (o.isMesh) o.castShadow = true; });
 scene.add(bowler);
 const RUN_FROM = -9, RUN_TO = 0.9, FOLLOW = 0.6; // u in [0, 1 + FOLLOW]
 const ARM_Y = 0.2; // bowler offset so the bowling shoulder is over the line of the ball
+let people = null;  // {bowler, batter} once the character model has loaded
+function bowlerPath(u) {
+  if (u <= 1) return [RUN_FROM + (RUN_TO - RUN_FROM) * u, 0];
+  const v = Math.min((u - 1) / FOLLOW, 1);
+  return [RUN_TO + 1.8 * v, 1.5 * v * v];
+}
 function poseBowler(u) {          // u: 0 start of run-up, 1 release, 1+FOLLOW end of follow-through
-  let x, y;
-  if (u <= 1) { x = RUN_FROM + (RUN_TO - RUN_FROM) * u; y = ARM_Y; }
-  else { const v = Math.min((u - 1) / FOLLOW, 1); x = RUN_TO + 1.8 * v; y = ARM_Y + 1.5 * v * v; }
-  bowler.position.copy(P(x, y, 0));
+  const [x, side] = bowlerPath(u);
+  if (people) {
+    // Right (bowling) shoulder sits 0.2 m to the model's right, so shift the
+    // body the other way to bring the arm over the line of the ball.
+    people.bowler.root.position.copy(P(x + 0.2, -0.2 + side, 0));
+    people.bowler.poseBowler(u, x - RUN_FROM);
+    return;
+  }
+  bowler.position.copy(P(x, ARM_Y + side, 0));
   const stride = Math.sin(u * Math.PI * 9) * 0.6 * (u < 1 + FOLLOW ? 1 : 0);
   legs[0].rotation.z = stride; legs[1].rotation.z = -stride;
   // Arm angle about the sideways axis: pi = down by the side, 0 = straight up.
-  // Run-up: down and pumping. Delivery stride: back, over the top, up at release.
-  // Follow-through: down across the front.
   let arm;
   if (u < 0.7) arm = Math.PI - 0.4 + 0.4 * Math.sin(u * 30);
   else if (u <= 1) arm = Math.PI * (1 - (u - 0.7) / 0.3);
@@ -179,6 +190,21 @@ function poseBowler(u) {          // u: 0 start of run-up, 1 release, 1+FOLLOW e
   shoulder.rotation.z = arm;
 }
 poseBowler(1 + FOLLOW);
+
+// Batter at the striker's end: side-on stance just in front of the popping
+// crease, body beside the line of the ball, looking down the pitch.
+const BATTER = { x: L - 1.15, y: 0.5, look: 62 };
+let batterLift = 0; // 0 = bat grounded in the stance, 1 = lifted to leave the ball
+loadCricketers().then((p) => {
+  people = p;
+  scene.remove(bowler);
+  p.bowler.root.rotation.y = Math.PI / 2;   // model +Z (its front) -> down the pitch
+  p.batter.root.rotation.y = Math.PI;       // faces across the pitch, left shoulder to the bowler
+  p.batter.root.position.copy(P(BATTER.x, BATTER.y, 0));
+  scene.add(p.bowler.root, p.batter.root);
+  poseBowler(anim ? 0 : 1 + FOLLOW);
+  p.batter.poseBatter(0, BATTER.look);
+}).catch((e) => console.warn("Character model not loaded; using the simple figure.", e));
 
 // Ghost path and bounce marker.
 let ghost = null;
@@ -215,15 +241,28 @@ function drawGhost(pred) {
 }
 
 // ---------- cameras ----------
+// Side-on is a tracking camera 9 m off the pitch: it sits by the bowler during
+// the run-up, follows the ball, and rests on the batter's end (bounce + stumps).
+const SIDE = { dist: 9, height: 1.3, lookZ: 0.8, near: RELEASE.x + 2, far: L - 3.2 };
+let sideFocus = SIDE.far;
 const CAMS = {
   bowler: { pos: P(-5.5, -0.4, 2.9), look: P(L, 0, 0.4) },
-  side: { pos: P(L / 2, 31, 1.8), look: P(L / 2, 0, 1.0) },
 };
 let camName = "bowler";
+function placeSideCam() {
+  camera.position.copy(P(sideFocus, SIDE.dist, SIDE.height));
+  camera.lookAt(P(sideFocus, 0, SIDE.lookZ));
+}
+function sideTarget() {
+  if (!anim) return SIDE.far;
+  if (anim.phase === "runup") return SIDE.near;
+  if (anim.phase === "flight") return Math.min(Math.max(ball.position.x, SIDE.near), SIDE.far);
+  return SIDE.far;
+}
 function setCam(name) {
   camName = name;
-  camera.position.copy(CAMS[name].pos);
-  camera.lookAt(CAMS[name].look);
+  if (name === "side") { sideFocus = sideTarget(); placeSideCam(); }
+  else { camera.position.copy(CAMS[name].pos); camera.lookAt(CAMS[name].look); }
   document.querySelectorAll("[data-cam]").forEach((b) => b.classList.toggle("active", b.dataset.cam === name));
 }
 document.querySelectorAll("[data-cam]").forEach((b) => b.addEventListener("click", () => setCam(b.dataset.cam)));
@@ -296,6 +335,21 @@ function tick(now) {
       if (u >= 1) anim = null;
     }
   }
+  if (people) {
+    const want = anim && (anim.phase === "flight" || anim.phase === "after") ? 1 : 0;
+    const dt = Math.min((now - (tick.last ?? now)) / 1000, 0.1);
+    const next = batterLift + Math.sign(want - batterLift) * Math.min(Math.abs(want - batterLift), dt * 3);
+    if (next !== batterLift || !tick.posedBatter) {
+      batterLift = next; tick.posedBatter = true;
+      people.batter.poseBatter(batterLift, BATTER.look);
+    }
+  }
+  if (camName === "side") {
+    const dt = Math.min((now - (tick.last ?? now)) / 1000, 0.1);
+    sideFocus += (sideTarget() - sideFocus) * (1 - Math.exp(-dt * 10));
+    placeSideCam();
+  }
+  tick.last = now;
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }
