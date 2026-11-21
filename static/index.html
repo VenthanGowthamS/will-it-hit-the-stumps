@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Will it hit the stumps?</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header>
+    <h1>Will it hit the stumps?</h1>
+    <p class="tag">Predict first, act second, and know the limits of your prediction.</p>
+    <span id="mode-chip" class="chip muted" title="Which explainer the server is using">…</span>
+  </header>
+
+  <main>
+    <section id="stage">
+      <canvas id="scene" aria-label="3D cricket pitch"></canvas>
+      <div id="verdict" class="verdict" hidden></div>
+      <div class="cam-buttons">
+        <button data-cam="bowler" class="active">Behind the arm</button>
+        <button data-cam="side">Side-on</button>
+      </div>
+      <div id="legend"><span class="ghost-swatch"></span> predicted path (the world model)</div>
+    </section>
+
+    <aside id="controls">
+      <div class="presets">
+        <button data-preset="yorker">Yorker</button>
+        <button data-preset="short">Short ball</button>
+        <button data-preset="offbreak">Off-break</button>
+      </div>
+
+      <label>Speed <output id="speed_kmh-out"></output> km/h
+        <input type="range" id="speed_kmh" min="60" max="155" step="1" value="140"></label>
+      <label>Release angle <output id="release_angle_deg-out"></output>°
+        <input type="range" id="release_angle_deg" min="-12" max="8" step="0.1" value="-6"></label>
+      <label>Line <output id="line_deg-out"></output>°
+        <input type="range" id="line_deg" min="-3" max="3" step="0.1" value="0"></label>
+      <label>Spin <output id="spin_rpm-out"></output> rpm
+        <input type="range" id="spin_rpm" min="-2500" max="2500" step="50" value="0"></label>
+      <label>Pitch
+        <select id="pitch_type">
+          <option value="hard">Hard (bouncy)</option>
+          <option value="normal" selected>Normal</option>
+          <option value="soft">Soft</option>
+        </select></label>
+
+      <div id="predict-line" class="predict-line">Model says: …</div>
+
+      <button id="bowl" class="bowl">Bowl</button>
+      <label class="inline"><input type="checkbox" id="replay"> Replay mode (saved runs, no network)</label>
+
+      <div id="panel">
+        <h2>The agent explains</h2>
+        <ol id="steps"></ol>
+        <p id="explanation" class="explanation muted">Press Bowl to run predict → explain → critique.</p>
+        <p id="could" class="could" hidden></p>
+        <p id="critic" class="critic" hidden></p>
+      </div>
+    </aside>
+  </main>
+
+  <section id="evals">
+    <h2>Evals</h2>
+    <div id="eval-body" class="muted">Loading eval results…</div>
+  </section>
+
+  <footer>
+    Physics: point mass with gravity, drag, one bounce rule and spin turn off the pitch. It leaves out swing,
+    drift, seam, uneven bounce, wind, ball wear, the bails and the batter.
+    <a href="https://github.com/VenthanGowthamS/will-it-hit-the-stumps">Source</a>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

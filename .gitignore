@@ -7,3 +7,11 @@ venv/
 .pytest_cache/
 .DS_Store
 node_modules/
+
+# graphify: machine-specific files (commit graph.json, GRAPH_REPORT.md, graph.html)
+graphify-out/cache/
+graphify-out/.graphify_*
+graphify-out/manifest.json
+graphify-out/memory/
+# hooks hold an absolute path to the local graphify install
+.claude/settings.json

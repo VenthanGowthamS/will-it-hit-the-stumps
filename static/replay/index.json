@@ -1,0 +1,37 @@
+{
+ "presets": [
+  {
+   "id": "yorker",
+   "name": "Yorker",
+   "inputs": {
+    "speed_kmh": 140,
+    "release_angle_deg": -3.4,
+    "line_deg": 0,
+    "spin_rpm": 0,
+    "pitch_type": "normal"
+   }
+  },
+  {
+   "id": "short",
+   "name": "Short ball",
+   "inputs": {
+    "speed_kmh": 140,
+    "release_angle_deg": -9,
+    "line_deg": 0,
+    "spin_rpm": 0,
+    "pitch_type": "normal"
+   }
+  },
+  {
+   "id": "offbreak",
+   "name": "Off-break",
+   "inputs": {
+    "speed_kmh": 85,
+    "release_angle_deg": 2,
+    "line_deg": 0,
+    "spin_rpm": 2000,
+    "pitch_type": "normal"
+   }
+  }
+ ]
+}

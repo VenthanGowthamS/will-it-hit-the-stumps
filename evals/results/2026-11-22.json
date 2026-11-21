@@ -1,0 +1,103 @@
+{
+ "date": "2026-11-22",
+ "physics": {
+  "passed": 60,
+  "total": 60
+ },
+ "explainer": {
+  "scenarios": 20,
+  "runs": 3,
+  "graders": [
+   "Outcome agreement",
+   "Number faithfulness",
+   "Limitation named",
+   "No invented cause",
+   "Plain and short"
+  ],
+  "variants": {
+   "rules": {
+    "label": "Rules only",
+    "ran": true,
+    "graders": {
+     "Outcome agreement": {
+      "passed": 60,
+      "n": 60,
+      "rate": 1.0,
+      "lo": 0.9398260695220669,
+      "hi": 0.9999999999999999
+     },
+     "Number faithfulness": {
+      "passed": 60,
+      "n": 60,
+      "rate": 1.0,
+      "lo": 0.9398260695220669,
+      "hi": 0.9999999999999999
+     },
+     "Limitation named": {
+      "passed": 60,
+      "n": 60,
+      "rate": 1.0,
+      "lo": 0.9398260695220669,
+      "hi": 0.9999999999999999
+     },
+     "No invented cause": {
+      "passed": 60,
+      "n": 60,
+      "rate": 1.0,
+      "lo": 0.9398260695220669,
+      "hi": 0.9999999999999999
+     },
+     "Plain and short": {
+      "passed": 60,
+      "n": 60,
+      "rate": 1.0,
+      "lo": 0.9398260695220669,
+      "hi": 0.9999999999999999
+     },
+     "all": {
+      "passed": 60,
+      "n": 60,
+      "rate": 1.0,
+      "lo": 0.9398260695220669,
+      "hi": 0.9999999999999999
+     }
+    },
+    "pass_at_k": 1.0,
+    "pass_hat_k": 1.0
+   },
+   "llm_no_critic": {
+    "label": "LLM, no critic",
+    "ran": false
+   },
+   "llm_with_critic": {
+    "label": "LLM + critic",
+    "ran": false
+   }
+  },
+  "note": "LLM variants not run: no GEMINI_API_KEY in the environment when these results were made."
+ },
+ "critic": {
+  "broken_caught": 30,
+  "broken_total": 30,
+  "correct_rejected": 0,
+  "correct_total": 10,
+  "by_kind": {
+   "flip the outcome": {
+    "caught": 7,
+    "n": 7
+   },
+   "change one number by 20%": {
+    "caught": 8,
+    "n": 8
+   },
+   "add late swing": {
+    "caught": 8,
+    "n": 8
+   },
+   "delete the limitation": {
+    "caught": 7,
+    "n": 7
+   }
+  }
+ }
+}

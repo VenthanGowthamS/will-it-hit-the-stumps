@@ -1,0 +1,9 @@
+.venv/
+.git/
+tests/
+prototype/
+docs/
+graphify-out/
+**/__pycache__/
+.env
+.env.*

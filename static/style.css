@@ -1,0 +1,111 @@
+:root {
+  --bg: #f4f1ea;
+  --panel: #ffffff;
+  --ink: #1d2a22;
+  --muted: #6b766f;
+  --line: #d9d4c7;
+  --accent: #2f6b3a;
+  --hit: #1f7a3a;
+  --miss: #b23a2a;
+  --ghost: #f0c419;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121713;
+    --panel: #1b221d;
+    --ink: #e7ece8;
+    --muted: #9aa69e;
+    --line: #2d372f;
+    --accent: #7cc68a;
+    --hit: #5fd07c;
+    --miss: #ff7a66;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+header {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px;
+  padding: 14px 16px 6px;
+}
+h1 { font-size: 22px; margin: 0; }
+h2 { font-size: 15px; margin: 0 0 8px; }
+.tag { margin: 0; color: var(--muted); }
+.chip {
+  font-size: 12px; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--panel);
+}
+.muted { color: var(--muted); }
+
+main {
+  display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px;
+  padding: 8px 16px;
+}
+@media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+
+#stage {
+  position: relative; height: clamp(360px, 72vh, 680px); border-radius: 12px; overflow: hidden;
+  background: #9fc4e0; border: 1px solid var(--line); align-self: start;
+}
+#scene { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.verdict {
+  position: absolute; top: 12px; left: 12px; padding: 8px 14px; border-radius: 10px;
+  font-weight: 700; font-size: 18px; color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25);
+}
+.verdict.hit { background: var(--hit); }
+.verdict.miss { background: var(--miss); }
+.cam-buttons { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; }
+#legend {
+  position: absolute; bottom: 10px; left: 12px; font-size: 12px; color: #fff;
+  background: rgba(0,0,0,.45); padding: 3px 8px; border-radius: 6px;
+}
+.ghost-swatch {
+  display: inline-block; width: 18px; border-top: 4px dotted var(--ghost); vertical-align: middle;
+}
+
+#controls {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+label { display: block; font-size: 13px; }
+label input[type=range], label select { display: block; width: 100%; margin-top: 2px; }
+output { font-weight: 600; font-variant-numeric: tabular-nums; }
+label.inline { flex-direction: row; align-items: center; gap: 6px; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+select, button {
+  font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--ink); cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.bowl {
+  font-size: 18px; font-weight: 700; padding: 10px; background: var(--accent); color: #fff;
+  border-color: var(--accent);
+}
+.bowl:disabled { opacity: .6; cursor: wait; }
+.predict-line { font-weight: 600; }
+
+#panel { border-top: 1px solid var(--line); padding-top: 10px; }
+#steps { list-style: none; padding: 0; margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+#steps li {
+  font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted);
+}
+#steps li.started { border-color: var(--ghost); color: var(--ink); }
+#steps li.ended { border-color: var(--accent); color: var(--accent); }
+.explanation { margin: 0 0 6px; white-space: pre-wrap; }
+.could { margin: 0 0 6px; font-style: italic; }
+.critic { margin: 0; font-size: 13px; }
+.critic.pass { color: var(--hit); }
+.critic.fail { color: var(--miss); }
+
+#evals { margin: 4px 16px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; overflow-x: auto; }
+#evals table { border-collapse: collapse; font-size: 13px; min-width: 520px; }
+#evals th, #evals td { text-align: left; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--line); }
+#evals td.num { font-variant-numeric: tabular-nums; }
+footer { padding: 4px 16px 20px; font-size: 12px; color: var(--muted); }
+footer a { color: var(--accent); }

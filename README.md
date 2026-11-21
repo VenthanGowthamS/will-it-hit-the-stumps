@@ -16,35 +16,86 @@ Built for the Codex Singapore meetup on Friday 20 November 2026.
 | Agent | LangGraph: validate → simulate → build_facts → explain → critique, with a retry loop and a rules fallback |
 | Language | Gemini Flash-Lite (free tier), rules-based explainer as fallback |
 | Backend | FastAPI with a server-sent events stream |
-| 3D | Plain Three.js with CC0 assets (Poly Haven, Quaternius) |
+| 3D | Plain Three.js (0.170.0); procedural textured pitch, stumps, ball and bowler. CC0 model assets still to come |
 | Hosting | Google Cloud Run, `asia-southeast1`, min 0 / max 1 instance, spend cap |
 | Evals | Physics checks, explainer faithfulness graders, critic-of-the-critic |
 
 ## Repo layout
 
 ```
-docs/PLAN.md         Full build plan: architecture, LangGraph design, physics, API, evals, deploy, schedule
-prototype/sim.py     Working physics prototype; run it to reproduce the sample deliveries
-CLAUDE.md            Context for coding agents (Claude Code, Windsurf)
-CREDITS.md           Asset credits and licences
+app/physics.py       World model: RK4 point mass, gravity, drag, bounce, spin turn
+app/facts.py         Fact sheet: the only numbers the explainer may use
+app/critic.py        Deterministic critic (outcome, numbers, limitation, invented cause, length)
+app/explainers.py    Rules template and streaming Gemini explainer
+app/graph.py         LangGraph: validate → simulate → build_facts → explain → critique (+ retry, rules fallback)
+app/main.py          FastAPI: /api/predict, /api/run (SSE), /api/presets, /api/evals/latest, /healthz
+static/              Three.js page; static/replay/ holds the three saved preset runs
+tests/               Physics suite, graph/critic tests, API contract tests
+evals/run_evals.py   Physics, explainer and critic suites; results in evals/results/
+scripts/make_replays.py  Re-record the replay files
+graphify-out/        Code knowledge graph (graph.json, GRAPH_REPORT.md, graph.html)
+docs/PLAN.md         Full build plan
+prototype/sim.py     Original physics prototype
 ```
 
-Planned once the build starts: `app/` (FastAPI and the graph), `static/` (Three.js page and assets), `tests/`, `evals/`.
-
-## Try the prototype
+## Run it
 
 ```bash
-python3 prototype/sim.py
+uv venv --python 3.12 .venv
 ```
 
-It prints seven sample deliveries (yorker, short ball, off-break and others), a closed-form check and a time-step check. No dependencies beyond Python 3.
+```bash
+uv pip install --python .venv/bin/python -r requirements-dev.txt
+```
+
+```bash
+.venv/bin/python -m pytest
+```
+
+```bash
+.venv/bin/uvicorn app.main:app --reload
+```
+
+Open http://localhost:8000. With no `GEMINI_API_KEY` the rules explainer is used. To use Gemini, export `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`, default `gemini-3.5-flash-lite`) before starting the server.
+
+Evals (LLM variants run only when `GEMINI_API_KEY` is set):
+
+```bash
+.venv/bin/python -m evals.run_evals
+```
+
+## Code graph (Graphify)
+
+`graphify-out/` holds a knowledge graph of the code built locally with tree-sitter (no LLM). `CLAUDE.md` tells coding agents to query it first. To use it on your Mac:
+
+```bash
+uv tool install graphifyy
+```
+
+```bash
+graphify claude install
+```
+
+```bash
+graphify hook install
+```
+
+```bash
+open graphify-out/graph.html
+```
+
+After code changes, `graphify update .` refreshes the graph. `graphify label . --backend=ollama` names the communities with a local model; otherwise they show as "Community N".
 
 ## Status
 
 - [x] Build plan
 - [x] Physics prototype
-- [ ] Milestone 1: works end to end on a laptop with the rules explainer (Sat 14 Nov)
-- [ ] Milestone 2: live on Cloud Run with real 3D assets (Sun 15 Nov)
-- [ ] Gemini explainer and critic loop (Mon 16 to Tue 17 Nov)
-- [ ] Evals published on the page, feature freeze (Wed 18 Nov)
-- [ ] Rehearsal and backup video (Thu 19 Nov)
+- [x] Physics module and the six physics checks in pytest
+- [x] Milestone 1: works end to end on a laptop with the rules explainer
+- [x] Gemini explainer with streaming, automatic rules fallback, daily cap and per-IP limit (not yet tried with a real key)
+- [x] Critic node, conditional edge and retry loop, verdict shown in the panel
+- [x] Eval runner; rules and critic suites published on the page
+- [x] Replay mode with the three presets
+- [ ] Milestone 2: Cloud Run deploy (needs your GCP projects, budget alert and spend cap)
+- [ ] Real CC0 assets (HDRI, grass, cricket pack, bowler) under `static/assets/`
+- [ ] LLM eval variants (needs a Gemini key)
