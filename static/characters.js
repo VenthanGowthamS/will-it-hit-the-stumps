@@ -4,8 +4,8 @@
 //   1. slimBody: the pack only has a "superhero" build, so the mesh is pulled
 //      in towards each bone to give an athlete's build instead.
 //   2. makeKit: a loose shirt and trousers made from a reshaped copy of the
-//      body (muscle detail smoothed out), a belt, the bowler's striped
-//      sleeveless sweater and dark shoe soles, plus collar, cuffs, cap, pads,
+//      body (muscle detail smoothed out), the bowler's sleeveless sweater
+//      with a striped V-neck and dark shoe soles, plus collar, cuffs, cap, pads,
 //      gloves, helmet and bat.
 //   3. Poses: keyframes of joint angles blended with smooth easing.
 //
@@ -57,7 +57,6 @@ const NAVY = 0x1b2a4a;
 const NAVY_C = new THREE.Color(NAVY);
 const GREEN_C = new THREE.Color(0x1f6b45);
 const SWEATER = new THREE.Color(0xf1e8cf);   // cream knit
-const BELT = new THREE.Color(0x4a3426);      // brown leather
 const SOLE = new THREE.Color(0x2b2e33);
 
 export async function loadCricketers() {
@@ -163,7 +162,7 @@ function bodyFrame(mesh) {
 
 // The kit: a copy of the body reshaped into smooth tubes (cloth hides muscle
 // detail), puffed out per region, and coloured per vertex. Head and bare skin
-// are cut away (alpha 0). Belt, sweater stripes, glove bands and shoe soles
+// are cut away (alpha 0). Sweater stripes, glove bands and shoe soles
 // are painted by position, so they follow the body in every pose.
 function makeKit(body, role, segs, frame) {
   const geo = body.geometry.clone();
@@ -240,20 +239,18 @@ function makeKit(body, role, segs, frame) {
 
     if (a && (TORSO.test(name) || /^clavicle_/.test(name))) {
       const above = H[i] - frame.waist;
-      if (TORSO.test(name) && Math.abs(above) < 0.02) { c = BELT; f = 0.03; }         // belt
-      else if (above <= 0) c = TROUSERS;
+      if (above <= 0) c = TROUSERS;
       else {
         c = SHIRT;
         if (role === "bowler") {
           // Sleeveless cream sweater over the shirt, with navy and green
-          // stripes at the V-neck and the hem.
+          // stripes round the V-neck only, so the back stays plain.
           const v = F[i] > 0 ? vNeck(i) : -1;
-          const hem = above - 0.02;
           if (v > 0) { c = SHIRT; f = 0.022; }
           else {
             c = SWEATER; f = 0.034;
-            if (v > -0.018 || (hem > 0.014 && hem < 0.03)) c = NAVY_C;
-            else if (v > -0.03 || (hem > 0.03 && hem < 0.042)) c = GREEN_C;
+            if (v > -0.018) c = NAVY_C;
+            else if (v > -0.03) c = GREEN_C;
           }
         }
       }
