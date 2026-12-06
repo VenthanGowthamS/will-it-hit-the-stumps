@@ -6,6 +6,12 @@ Set the speed, release angle, line, spin and pitch type. Before the ball moves, 
 
 > Predict first, act second, and know the limits of your prediction.
 
+![A 140 km/h good-length ball, side-on: the dotted line is the predicted path, then the ball follows it and hits the stumps](docs/media/delivery-side-on.gif)
+
+<img src="docs/media/behind-the-arm.jpg" alt="Behind-the-arm view with the predicted path drawn before the ball is bowled" width="420">
+
+*Side-on: the dotted line is the world model's prediction, drawn before the ball moves. Behind the arm: the same path from the bowler's end.*
+
 Built for the Codex Singapore meetup on Friday 20 November 2026.
 
 ## Stack
