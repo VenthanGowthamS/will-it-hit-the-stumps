@@ -4,7 +4,8 @@
 //   1. slimBody: the pack only has a "superhero" build, so the mesh is pulled
 //      in towards each bone to give an athlete's build instead.
 //   2. makeKit: a loose shirt and trousers made from a reshaped copy of the
-//      body (muscle detail smoothed out), plus collar, cuffs, cap, pads,
+//      body (muscle detail smoothed out), a belt, the bowler's striped
+//      sleeveless sweater and dark shoe soles, plus collar, cuffs, cap, pads,
 //      gloves, helmet and bat.
 //   3. Poses: keyframes of joint angles blended with smooth easing.
 //
@@ -26,10 +27,10 @@ const lerp = (a, b, t) => a + (b - a) * t;
 // slim: how much of the distance from the bone line each vertex keeps.
 // cloth: 0..1, how far the kit is pulled to a smooth elliptical tube.
 const SEGMENTS = {
-  pelvis: ["spine_01", 0.96, 0.55],
-  spine_01: ["spine_02", 0.92, 0.45],
-  spine_02: ["spine_03", 0.88, 0.45],
-  spine_03: ["neck_01", 0.85, 0.45],
+  pelvis: ["spine_01", 0.96, 0.7],
+  spine_01: ["spine_02", 0.92, 0.75],
+  spine_02: ["spine_03", 0.88, 0.75],
+  spine_03: ["neck_01", 0.85, 0.7],
   neck_01: ["Head", 0.86, 0],
   clavicle_l: ["upperarm_l", 0.84, 0.4],
   clavicle_r: ["upperarm_r", 0.84, 0.4],
@@ -53,6 +54,11 @@ const TROUSERS = new THREE.Color(0xebe6d8);
 const SHOES = new THREE.Color(0xe4e1d8);
 const GLOVES = new THREE.Color(0xf4f4f0);
 const NAVY = 0x1b2a4a;
+const NAVY_C = new THREE.Color(NAVY);
+const GREEN_C = new THREE.Color(0x1f6b45);
+const SWEATER = new THREE.Color(0xf1e8cf);   // cream knit
+const BELT = new THREE.Color(0x4a3426);      // brown leather
+const SOLE = new THREE.Color(0x2b2e33);
 
 export async function loadCricketers() {
   const loader = new GLTFLoader();
@@ -136,10 +142,30 @@ function dominantBone(idx, w, i) {
   return bone;
 }
 
+// A body frame in the mesh's bind space, so clothing details can be placed by
+// height (along the spine), side-to-side and front-to-back distance.
+function bodyFrame(mesh) {
+  const at = (n) => mesh.skeleton.getBoneByName(n).getWorldPosition(new THREE.Vector3()).applyMatrix4(mesh.bindMatrixInverse);
+  const o = at("pelvis");
+  const up = at("neck_01").sub(o).normalize();
+  const right = at("upperarm_r").sub(at("upperarm_l"));
+  right.addScaledVector(up, -right.dot(up)).normalize();
+  const fwd = at("ball_l").sub(at("foot_l"));
+  fwd.addScaledVector(up, -fwd.dot(up)).addScaledVector(right, -fwd.dot(right)).normalize();
+  const h = (n) => at(n).sub(o).dot(up);
+  return {
+    o, up, right, fwd,
+    waist: lerp(h("spine_01"), h("spine_02"), 0.35),
+    neck: h("neck_01"),
+    hands: [at("hand_l"), at("hand_r")],
+  };
+}
+
 // The kit: a copy of the body reshaped into smooth tubes (cloth hides muscle
 // detail), puffed out per region, and coloured per vertex. Head and bare skin
-// are cut away (alpha 0).
-function makeKit(body, role, segs) {
+// are cut away (alpha 0). Belt, sweater stripes, glove bands and shoe soles
+// are painted by position, so they follow the body in every pose.
+function makeKit(body, role, segs, frame) {
   const geo = body.geometry.clone();
   for (const k of Object.keys(geo.attributes)) if (/^(uv1|uv2|uv3|color_1)$/.test(k)) geo.deleteAttribute(k);
   const pos = geo.attributes.position, idx = geo.attributes.skinIndex, w = geo.attributes.skinWeight;
@@ -183,6 +209,18 @@ function makeKit(body, role, segs) {
     pos.setXYZ(i, p.x, p.y, p.z);
   }
 
+  // Position of each vertex in the body frame: height, side, front.
+  const H = new Float32Array(n), S = new Float32Array(n), F = new Float32Array(n);
+  let soleTop = Infinity;
+  for (let i = 0; i < n; i++) {
+    p.fromBufferAttribute(pos, i).sub(frame.o);
+    H[i] = p.dot(frame.up); S[i] = p.dot(frame.right); F[i] = p.dot(frame.fwd);
+    if (SHOE_BONES.test(names[dom[i]])) soleTop = Math.min(soleTop, H[i]);
+  }
+  soleTop += 0.022;
+  const TORSO = /^(pelvis|spine_0[123])$/;
+  const vNeck = (i) => H[i] - (frame.neck - 0.19 + 1.7 * Math.abs(S[i]));  // > 0 inside the V
+
   // Colours, cut-outs and how far each region stands off the skin.
   const colors = new Float32Array(n * 4);
   const puff = new Float32Array(n);
@@ -191,10 +229,35 @@ function makeKit(body, role, segs) {
     let c = SHIRT_BONES.test(name) ? SHIRT : TROUSERS, a = 1, f = 0.02;
     if (/^(thigh_|calf_)/.test(name)) f = 0.026;            // straight-cut trousers
     if (/^(upperarm_|lowerarm_)/.test(name)) f = 0.018;     // sleeves
-    if (SHOE_BONES.test(name)) { c = SHOES; f = 0.012; }
+    if (SHOE_BONES.test(name)) { c = H[i] < soleTop ? SOLE : SHOES; f = 0.012; }
     else if (role === "bowler" && /^lowerarm_/.test(name)) a = 0;      // sleeves rolled up
-    else if (role === "batter" && HAND_BONES.test(name)) { c = GLOVES; f = 0.016; }
+    else if (role === "batter" && HAND_BONES.test(name)) {
+      c = GLOVES; f = 0.016;
+      // navy band round the wrist of each glove
+      if (Math.min(...frame.hands.map((q) => tmp.fromBufferAttribute(pos, i).distanceTo(q))) < 0.04) c = NAVY_C;
+    }
     else if (SKIN_BONES.test(name)) a = 0;
+
+    if (a && (TORSO.test(name) || /^clavicle_/.test(name))) {
+      const above = H[i] - frame.waist;
+      if (TORSO.test(name) && Math.abs(above) < 0.02) { c = BELT; f = 0.03; }         // belt
+      else if (above <= 0) c = TROUSERS;
+      else {
+        c = SHIRT;
+        if (role === "bowler") {
+          // Sleeveless cream sweater over the shirt, with navy and green
+          // stripes at the V-neck and the hem.
+          const v = F[i] > 0 ? vNeck(i) : -1;
+          const hem = above - 0.02;
+          if (v > 0) { c = SHIRT; f = 0.022; }
+          else {
+            c = SWEATER; f = 0.034;
+            if (v > -0.018 || (hem > 0.014 && hem < 0.03)) c = NAVY_C;
+            else if (v > -0.03 || (hem > 0.03 && hem < 0.042)) c = GREEN_C;
+          }
+        }
+      }
+    }
     colors.set([c.r, c.g, c.b, a], i * 4);
     puff[i] = f;
   }
@@ -210,7 +273,23 @@ function makeKit(body, role, segs) {
   };
   const kit = new THREE.SkinnedMesh(geo, mat);
   kit.bind(body.skeleton, body.bindMatrix);
-  return kit;
+  // rgb = kit colour, a = 1 where the kit covers the body (same vertex order).
+  return { kit, cover: colors };
+}
+
+// Paint the body the kit's colour wherever the kit covers it, so any gap in
+// the cloth (seat, crotch, armpits) shows cloth, not the base model's dark suit.
+function paintUnderKit(body, cover) {
+  body.geometry = body.geometry.clone();
+  body.geometry.setAttribute("cover", new THREE.BufferAttribute(cover, 4));
+  body.material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec4 cover;\nvarying vec4 vCover;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\n vCover = cover;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec4 vCover;")
+      .replace("#include <map_fragment>", "#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vCover.rgb, step(0.5, vCover.a));");
+  };
 }
 
 class Cricketer {
@@ -231,7 +310,9 @@ class Cricketer {
     body.material = body.material.clone();
     body.material.color.setHex(role === "bowler" ? 0xc08d6a : 0xa77656);
 
-    const kit = makeKit(body, role, segs);
+    this.model.updateMatrixWorld(true);
+    const { kit, cover } = makeKit(body, role, segs, bodyFrame(body));
+    paintUnderKit(body, cover);
     kit.castShadow = true;
     kit.frustumCulled = false;
     this.model.add(kit);
