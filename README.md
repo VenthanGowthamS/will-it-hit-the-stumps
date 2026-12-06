@@ -12,7 +12,7 @@ Set the speed, release angle, line, spin and pitch type. Before the ball moves, 
 
 *Side-on: the dotted line is the world model's prediction, drawn before the ball moves. Behind the arm: the same path from the bowler's end.*
 
-Built for the Codex Singapore meetup on Friday 20 November 2026.
+Built as a demo for the Codex Singapore meetup.
 
 ## Stack
 
